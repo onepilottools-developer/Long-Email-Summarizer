@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Email Summarizer | One Pilot Tools</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 650px;
+            border: 1px solid #eef0f2;
+        }
+        h2 {
+            margin-top: 0;
+            color: #1a1a1a;
+            font-size: 24px;
+        }
+        textarea {
+            width: 100%;
+            height: 220px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            box-sizing: border-box;
+            resize: vertical;
+            transition: border 0.3s;
+            background-color: #fafafa;
+        }
+        textarea:focus {
+            border-color: #007bff;
+            outline: none;
+            background-color: #fff;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 15px;
+            width: 100%;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:active {
+            transform: scale(0.98);
+        }
+        .result-box {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f1f3f5;
+            border-radius: 8px;
+            display: none;
+            border-left: 4px solid #007bff;
+            position: relative;
+        }
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: #fff;
+            color: #333;
+            border: 1px solid #ccc;
+            padding: 5px 10px;
+            font-size: 12px;
+            border-radius: 4px;
+            width: auto;
+            margin-top: 0;
+            cursor: pointer;
+        }
+        .copy-btn:hover {
+            background-color: #e9ecef;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 15px;
+            font-size: 15px;
+            color: #555;
+            font-weight: 500;
+        }
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #007bff;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Long Email Summarizer</h2>
+    <p style="color: #666; font-size: 14px; line-height: 1.5;">Apni lambi email neechay box me paste karain aur humara AI system usay minton me short summary me tabdeel kar dega.</p>
+    
+    <textarea id="emailInput" placeholder="Yahan apni lambi email ka text paste karain..."></textarea>
+    
+    <button id="submitBtn" onclick="summarizeEmail()">Summarize Now</button>
+    
+    <div id="loading" class="loading">
+        <div class="spinner"></div>Processing with Cloudflare AI...
+    </div>
+    
+    <div id="result" class="result-box">
+        <button class="copy-btn" onclick="copySummary()">Copy</button>
+        <h4 style="margin-top: 0; margin-bottom: 10px;">Summary:</h4>
+        <div id="summaryText" style="white-space: pre-line; line-height: 1.6; font-size: 14px;"></div>
+    </div>
+</div>
+
+<script>
+    async function summarizeEmail() {
+        const emailText = document.getElementById('emailInput').value;
+        const resultBox = document.getElementById('result');
+        const summaryText = document.getElementById('summaryText');
+        const loading = document.getElementById('loading');
+        const submitBtn = document.getElementById('submitBtn');
+
+        if (!emailText.trim()) {
+            alert('Please enter some text!');
+            return;
+        }
+
+        loading.style.display = 'block';
+        resultBox.style.display = 'none';
+        submitBtn.disabled = true;
+        submitBtn.style.opacity = '0.7';
+
+        try {
+            const workerURL = 'https://morning-snow-8ed3my-mail-summarizer.onepilottools.workers.dev/';
+
+            const response = await fetch(workerURL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ emailText: emailText })
+            });
+
+            const data = await response.json();
+            
+            loading.style.display = 'none';
+            submitBtn.disabled = false;
+            submitBtn.style.opacity = '1';
+
+            if (data && data.summary) {
+                resultBox.style.display = 'block';
+                summaryText.innerText = data.summary;
+            } else if (data && data.error) {
+                alert("Error: " + data.error);
+            } else {
+                alert("Natija empty mila. Worker Dashboard check karain.");
+            }
+
+        } catch (error) {
+            loading.style.display = 'none';
+            submitBtn.disabled = false;
+            submitBtn.style.opacity = '1';
+            alert('Error: Worker se connect nahi ho saka. Code ya network check karain.');
+            console.error(error);
+        }
+    }
+
+    function copySummary() {
+        const summaryText = document.getElementById('summaryText').innerText;
+        navigator.clipboard.writeText(summaryText).then(() => {
+            alert('Summary copied to clipboard!');
+        }).catch(err => {
+            alert('Failed to copy text.');
+        });
+    }
+</script>
+
+</body>
+</html>
